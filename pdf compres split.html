@@ -841,11 +841,15 @@
             border: 1px dashed transparent;
             color: #000;
             font-size: 16px;
-            cursor: move;
+            cursor: grab;
             padding: 2px 4px;
             white-space: nowrap;
             user-select: none;
             outline: none;
+        }
+
+        .edit-text-overlay:active {
+            cursor: grabbing;
         }
 
         .edit-text-overlay.selected {
@@ -1003,6 +1007,72 @@
             .tab-btn {
                 min-width: auto;
             }
+        }
+        
+        /* --- Modal Preview Styles --- */
+        .modal-overlay {
+            display: none; 
+            position: fixed; 
+            top: 0; 
+            left: 0; 
+            width: 100%; 
+            height: 100%;
+            background: rgba(15, 23, 42, 0.75); 
+            z-index: 9999; 
+            justify-content: center; 
+            align-items: center;
+            backdrop-filter: blur(4px);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .modal-overlay.show {
+            opacity: 1;
+        }
+
+        .modal-content {
+            background: white; 
+            width: 95%; 
+            max-width: 1000px; 
+            height: 90vh;
+            border-radius: 16px; 
+            display: flex; 
+            flex-direction: column; 
+            overflow: hidden;
+            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25);
+            transform: translateY(20px);
+            transition: transform 0.3s ease;
+        }
+
+        .modal-overlay.show .modal-content {
+            transform: translateY(0);
+        }
+
+        .modal-header {
+            padding: 1rem 1.5rem; 
+            border-bottom: 1px solid var(--border-color);
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center;
+            background: #f8fafc;
+        }
+
+        .modal-header h3 {
+            margin: 0;
+            color: var(--text-main);
+            font-size: 1.2rem;
+        }
+
+        .modal-body {
+            flex: 1; 
+            padding: 0; 
+            background: #525659; /* Warna background standar PDF viewer */
+        }
+
+        .modal-body iframe {
+            width: 100%; 
+            height: 100%; 
+            border: none;
         }
     </style>
 </head>
@@ -1246,7 +1316,10 @@
                         <p class="info-note" id="totalPagesInfo">Total halaman tersedia: -</p>
                     </div>
 
-                    <button class="btn btn-secondary" id="splitBtn"><i class="fas fa-cut"></i> Proses Pemisahan</button>
+                    <div style="display: flex; gap: 10px; margin-top: 1rem;">
+                        <button class="btn" id="previewSplitBtn" disabled style="flex: 1; background-color: var(--info);"><i class="fas fa-eye"></i> Preview</button>
+                        <button class="btn btn-secondary" id="splitBtn" disabled style="flex: 2;"><i class="fas fa-cut"></i> Proses Pemisahan</button>
+                    </div>
                 </div>
             </div>
 
@@ -1446,7 +1519,10 @@
                         </select>
                     </div>
 
-                    <button class="btn btn-secondary" id="pdf2jpgBtn"><i class="fas fa-image"></i> Konversi ke JPG</button>
+                    <div style="display: flex; gap: 10px; margin-top: 1rem;">
+                        <button class="btn" id="previewPdf2jpgBtn" disabled style="flex: 1; background-color: var(--info);"><i class="fas fa-eye"></i> Preview</button>
+                        <button class="btn btn-secondary" id="pdf2jpgBtn" disabled style="flex: 2;"><i class="fas fa-image"></i> Konversi ke JPG</button>
+                    </div>
                 </div>
             </div>
 
@@ -1597,7 +1673,10 @@
                         </select>
                     </div>
 
-                    <button class="btn btn-secondary" id="jpg2pdfBtn" disabled><i class="fas fa-file-pdf"></i> Buat PDF</button>
+                    <div style="display: flex; gap: 10px; margin-top: 1rem;">
+                        <button class="btn" id="previewJpg2pdfBtn" disabled style="flex: 1; background-color: var(--info);"><i class="fas fa-eye"></i> Preview</button>
+                        <button class="btn btn-secondary" id="jpg2pdfBtn" disabled style="flex: 2;"><i class="fas fa-file-pdf"></i> Buat PDF</button>
+                    </div>
                 </div>
             </div>
 
@@ -1955,7 +2034,10 @@
                     <p class="info-note">Catatan: Ekstraksi tabel dari PDF memiliki keterbatasan. Untuk PDF yang berisi tabel terstruktur, mode "Coba deteksi tabel" memberi hasil terbaik.</p>
                 </div>
 
-                <button class="btn btn-secondary" id="pdf2excelBtn"><i class="fas fa-file-excel"></i> Konversi ke Excel</button>
+                <div style="display: flex; gap: 10px; margin-top: 1rem;">
+                        <button class="btn" id="previewPdf2excelBtn" disabled style="flex: 1; background-color: var(--info);"><i class="fas fa-eye"></i> Preview</button>
+                        <button class="btn btn-secondary" id="pdf2excelBtn" disabled style="flex: 2;"><i class="fas fa-file-excel"></i> Konversi ke Excel</button>
+                    </div>
             </div>
 
             <!-- Progress Bar -->
@@ -2076,6 +2158,21 @@
                 <h3 style="color: var(--text-main); margin-bottom: 0.5rem;">Segera Hadir</h3>
                 <p style="color: var(--text-muted); margin-bottom: 1.5rem;">Tim kami sedang mengembangkan fitur ini untuk memberikan pengalaman terbaik bagi Anda.</p>
                 <button class="btn" onclick="goToDashboard()"><i class="fas fa-arrow-left"></i> Kembali ke Dashboard</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- PREVIEW MODAL -->
+    <div class="modal-overlay" id="previewModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>👁️ Preview Dokumen</h3>
+                <button class="btn-close-tool" onclick="closePreview()" style="position: static; height: 35px; width: 35px;" title="Tutup Preview"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="modal-body" id="previewModalBody">
+                <iframe id="previewIframe" title="PDF Preview" style="display:none; width: 100%; height: 100%; border: none;"></iframe>
+                <div id="previewHtmlContainer" style="display:none; padding: 2rem; overflow: auto; background: white; height: 100%; color: black;"></div>
+                <div id="previewImageContainer" style="display:none; padding: 2rem; overflow: auto; background: #e2e8f0; text-align: center; height: 100%; display: flex; flex-direction: column; gap: 20px; align-items: center;"></div>
             </div>
         </div>
     </div>
@@ -2337,7 +2434,7 @@
                     document.getElementById('fileNameSplit').textContent = file.name;
                     document.getElementById('fileSizeSplit').textContent = formatBytes(file.size);
 
-                    renderPageBadges();
+                    renderPageBadges(); document.getElementById('splitBtn').disabled = false; document.getElementById('previewSplitBtn').disabled = false;
                 } catch (error) {
                     alert("Gagal membaca file PDF");
                     splitState.file = null;
@@ -2408,9 +2505,7 @@
             return Array.from(pages).sort((a, b) => a - b);
         }
 
-        document.getElementById('splitBtn').addEventListener('click', async () => {
-            if (!splitState.file || !splitState.pdfDoc) return;
-
+        async function generateSplitPdf(updateStatusCallback) {
             const method = document.getElementById('splitMethod').value;
             let targetPagesToKeep = [];
 
@@ -2420,22 +2515,46 @@
                 }
             } else {
                 const rangeInput = document.getElementById('pageRangeInput').value.trim();
-                if (!rangeInput) {
-                    alert("Mohon isi rentang halaman");
-                    return;
-                }
+                if (!rangeInput) throw new Error("Mohon isi rentang halaman");
                 const parsedPages = parsePageRange(rangeInput, splitState.totalPages);
-                if (parsedPages.length === 0) {
-                    alert("Format rentang halaman salah");
-                    return;
-                }
+                if (parsedPages.length === 0) throw new Error("Format rentang halaman salah");
                 targetPagesToKeep = parsedPages.map(p => p - 1);
             }
 
-            if (targetPagesToKeep.length === 0) {
-                alert("Minimal harus ada 1 halaman");
-                return;
+            if (targetPagesToKeep.length === 0) throw new Error("Minimal harus ada 1 halaman");
+
+            if (updateStatusCallback) updateStatusCallback(50);
+            
+            const newPdfDoc = await PDFLib.PDFDocument.create();
+            const copiedPages = await newPdfDoc.copyPages(splitState.pdfDoc, targetPagesToKeep);
+            copiedPages.forEach(page => newPdfDoc.addPage(page));
+
+            const newPdfBytes = await newPdfDoc.save();
+            return {
+                blob: new Blob([newPdfBytes], { type: 'application/pdf' }),
+                keptCount: targetPagesToKeep.length
+            };
+        }
+
+        document.getElementById('previewSplitBtn').addEventListener('click', async () => {
+            if (!splitState.file || !splitState.pdfDoc) return;
+            const btn = document.getElementById('previewSplitBtn');
+            const orig = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Menyiapkan...';
+            btn.disabled = true;
+            try {
+                const result = await generateSplitPdf();
+                openPreviewModal('pdf', result.blob);
+            } catch (err) {
+                alert(err.message);
+            } finally {
+                btn.innerHTML = orig;
+                btn.disabled = false;
             }
+        });
+
+        document.getElementById('splitBtn').addEventListener('click', async () => {
+            if (!splitState.file || !splitState.pdfDoc) return;
 
             const progressContainer = document.getElementById('progressContainerSplit');
             const progressBar = document.getElementById('progressBarSplit');
@@ -2444,22 +2563,19 @@
             document.getElementById('splitInfo').style.display = 'none';
             progressContainer.style.display = 'block';
             statusText.textContent = "Memproses pemisahan halaman...";
-            progressBar.style.width = '50%';
+            progressBar.style.width = '10%';
 
             try {
-                const newPdfDoc = await PDFLib.PDFDocument.create();
-                const copiedPages = await newPdfDoc.copyPages(splitState.pdfDoc, targetPagesToKeep);
-                copiedPages.forEach(page => newPdfDoc.addPage(page));
+                const result = await generateSplitPdf((pct) => {
+                    progressBar.style.width = pct + '%';
+                });
 
-                const newPdfBytes = await newPdfDoc.save();
-                const newPdfBlob = new Blob([newPdfBytes], { type: 'application/pdf' });
-
-                prepareDownloadSplit(newPdfBlob, 'edited_' + splitState.file.name);
+                prepareDownloadSplit(result.blob, 'edited_' + splitState.file.name);
 
                 document.getElementById('resultStatsSplit').innerHTML = `
                     <div class="result-stat"><span style="color:var(--text-muted); font-size:0.8rem;">Halaman Awal</span><br><strong>${splitState.totalPages}</strong></div>
-                    <div class="result-stat"><span style="color:var(--text-muted); font-size:0.8rem;">Halaman Baru</span><br><strong style="color:var(--tool-primary);">${targetPagesToKeep.length}</strong></div>
-                    <div class="result-stat"><span style="color:var(--text-muted); font-size:0.8rem;">Ukuran Baru</span><br><strong>${formatBytes(newPdfBlob.size)}</strong></div>
+                    <div class="result-stat"><span style="color:var(--text-muted); font-size:0.8rem;">Halaman Baru</span><br><strong style="color:var(--tool-primary);">${result.keptCount}</strong></div>
+                    <div class="result-stat"><span style="color:var(--text-muted); font-size:0.8rem;">Ukuran Baru</span><br><strong>${formatBytes(result.blob.size)}</strong></div>
                 `;
 
                 progressBar.style.width = '100%';
@@ -2470,7 +2586,7 @@
 
             } catch (error) {
                 console.error(error);
-                alert("Gagal memproses pemisahan");
+                alert("Gagal memproses pemisahan: " + error.message);
                 resetSplitApp();
             }
         });
@@ -2496,7 +2612,7 @@
             document.getElementById('progressContainerSplit').style.display = 'none';
             document.getElementById('progressBarSplit').style.width = '0%';
             fileInputSplit.value = '';
-            document.getElementById('pageRangeInput').value = '';
+            document.getElementById('pageRangeInput').value = ''; document.getElementById('splitBtn').disabled = true; document.getElementById('previewSplitBtn').disabled = true;
         }
 
         // ===== MERGE TOOL LOGIC =====
@@ -2836,7 +2952,7 @@
                     document.getElementById('fileNamePdf2jpg').textContent = file.name;
                     document.getElementById('fileSizePdf2jpg').textContent = formatBytes(file.size);
 
-                    renderPdf2jpgPageBadges();
+                    renderPdf2jpgPageBadges(); document.getElementById('pdf2jpgBtn').disabled = false; document.getElementById('previewPdf2jpgBtn').disabled = false;
                 } catch (error) {
                     alert("Gagal membaca file PDF");
                     pdf2jpgState.file = null;
@@ -2867,12 +2983,77 @@
             }
         }
 
-        document.getElementById('pdf2jpgBtn').addEventListener('click', async () => {
-            if (!pdf2jpgState.file || !pdf2jpgState.pdfDoc) return;
-
+        async function generateJpgImagesArray(updateStatusCallback) {
             let pagesToConvert = pdf2jpgState.selectedPages.size > 0 
                 ? Array.from(pdf2jpgState.selectedPages)
                 : Array.from({ length: pdf2jpgState.totalPages }, (_, i) => i + 1);
+
+            const quality = document.getElementById('jpgQuality').value;
+            let scale = 2;
+            let jpgQuality = 0.95;
+
+            if (quality === 'medium') { scale = 2; jpgQuality = 0.8; }
+            else if (quality === 'low') { scale = 1; jpgQuality = 0.6; }
+
+            let processedCount = 0;
+            const imagesArray = [];
+            const zip = new JSZip();
+
+            for (let pageNum of pagesToConvert) {
+                if (updateStatusCallback) updateStatusCallback(processedCount, pagesToConvert.length, pageNum);
+
+                const page = await pdf2jpgState.pdfDoc.getPage(pageNum);
+                const viewport = page.getViewport({ scale: scale });
+
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+                canvas.height = viewport.height;
+                canvas.width = viewport.width;
+
+                await page.render({ canvasContext: ctx, viewport: viewport }).promise;
+
+                const jpgDataUrl = canvas.toDataURL('image/jpeg', jpgQuality);
+                imagesArray.push(jpgDataUrl);
+                
+                const jpgData = jpgDataUrl.split(',')[1];
+                zip.file(`halaman_${pageNum}.jpg`, jpgData, { base64: true });
+
+                processedCount++;
+            }
+            return { imagesArray, zip, count: pagesToConvert.length };
+        }
+
+        document.getElementById('previewPdf2jpgBtn').addEventListener('click', async () => {
+            if (!pdf2jpgState.file || !pdf2jpgState.pdfDoc) return;
+            const btn = document.getElementById('previewPdf2jpgBtn');
+            const orig = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Menyiapkan...';
+            btn.disabled = true;
+            try {
+                // Generate max 5 images for preview to save memory/time
+                const tempSelected = new Set(pdf2jpgState.selectedPages);
+                if (pdf2jpgState.selectedPages.size === 0) {
+                    pdf2jpgState.selectedPages = new Set(Array.from({length: Math.min(5, pdf2jpgState.totalPages)}, (_, i) => i + 1));
+                } else if (pdf2jpgState.selectedPages.size > 5) {
+                    alert("Preview dibatasi 5 halaman pertama dari pilihan Anda.");
+                    pdf2jpgState.selectedPages = new Set(Array.from(pdf2jpgState.selectedPages).slice(0, 5));
+                }
+                
+                const result = await generateJpgImagesArray();
+                openPreviewModal('images', result.imagesArray);
+                
+                // restore selected pages
+                pdf2jpgState.selectedPages = tempSelected;
+            } catch (err) {
+                alert(err.message);
+            } finally {
+                btn.innerHTML = orig;
+                btn.disabled = false;
+            }
+        });
+
+        document.getElementById('pdf2jpgBtn').addEventListener('click', async () => {
+            if (!pdf2jpgState.file || !pdf2jpgState.pdfDoc) return;
 
             const progressContainer = document.getElementById('progressContainerPdf2jpg');
             const progressBar = document.getElementById('progressBarPdf2jpg');
@@ -2885,45 +3066,20 @@
             progressBar.style.width = '10%';
 
             try {
-                const quality = document.getElementById('jpgQuality').value;
-                let scale = 2;
-                let jpgQuality = 0.95;
-
-                if (quality === 'medium') { scale = 2; jpgQuality = 0.8; }
-                else if (quality === 'low') { scale = 1; jpgQuality = 0.6; }
-
-                const zip = new JSZip();
-                let processedCount = 0;
-
-                for (let pageNum of pagesToConvert) {
+                const result = await generateJpgImagesArray((current, total, pageNum) => {
                     statusText.textContent = `Mengkonversi halaman ${pageNum}...`;
-                    const progress = Math.round((processedCount / pagesToConvert.length) * 90) + 10;
+                    const progress = Math.round((current / total) * 90) + 10;
                     progressBar.style.width = progress + '%';
                     percentText.textContent = progress + '%';
+                });
 
-                    const page = await pdf2jpgState.pdfDoc.getPage(pageNum);
-                    const viewport = page.getViewport({ scale: scale });
-
-                    const canvas = document.createElement('canvas');
-                    const ctx = canvas.getContext('2d');
-                    canvas.height = viewport.height;
-                    canvas.width = viewport.width;
-
-                    await page.render({ canvasContext: ctx, viewport: viewport }).promise;
-
-                    const jpgData = canvas.toDataURL('image/jpeg', jpgQuality).split(',')[1];
-                    zip.file(`halaman_${pageNum}.jpg`, jpgData, { base64: true });
-
-                    processedCount++;
-                }
-
-                const zipBlob = await zip.generateAsync({ type: 'blob' });
+                const zipBlob = await result.zip.generateAsync({ type: 'blob' });
                 prepareDownloadPdf2jpg(zipBlob, pdf2jpgState.file.name.replace('.pdf', '.zip'));
 
                 document.getElementById('resultStatsPdf2jpg').innerHTML = `
                     <div class="result-stat"><span style="color:var(--text-muted); font-size:0.8rem;">Total Halaman</span><br><strong>${pdf2jpgState.totalPages}</strong></div>
-                    <div class="result-stat"><span style="color:var(--text-muted); font-size:0.8rem;">Dikonversi</span><br><strong style="color:var(--tool-primary);">${pagesToConvert.length}</strong></div>
-                    <div class="result-stat"><span style="color:var(--text-muted); font-size:0.8rem;">Format</span><br><strong>JPG</strong></div>
+                    <div class="result-stat"><span style="color:var(--text-muted); font-size:0.8rem;">Dikonversi</span><br><strong style="color:var(--tool-primary);">${result.count}</strong></div>
+                    <div class="result-stat"><span style="color:var(--text-muted); font-size:0.8rem;">Format</span><br><strong>JPG (ZIP)</strong></div>
                 `;
 
                 progressBar.style.width = '100%';
@@ -2960,7 +3116,7 @@
             document.getElementById('resultContainerPdf2jpg').style.display = 'none';
             document.getElementById('progressContainerPdf2jpg').style.display = 'none';
             document.getElementById('progressBarPdf2jpg').style.width = '0%';
-            fileInputPdf2jpg.value = '';
+            fileInputPdf2jpg.value = ''; document.getElementById('pdf2jpgBtn').disabled = true; document.getElementById('previewPdf2jpgBtn').disabled = true;
         }
 
         // ===== WORD TO PDF LOGIC =====
@@ -3189,7 +3345,8 @@
         // ===== JPG TO PDF LOGIC =====
         let jpg2pdfState = {
             images: [],
-            processedBlobUrl: null
+            processedBlobUrl: null,
+            previewBlobUrl: null
         };
 
         const dropZoneJpg2pdf = document.getElementById('dropZoneJpg2pdf');
@@ -3267,7 +3424,9 @@
                 thumbList.appendChild(thumb);
             });
 
-            document.getElementById('jpg2pdfBtn').disabled = jpg2pdfState.images.length === 0;
+            const hasImages = jpg2pdfState.images.length > 0;
+            document.getElementById('jpg2pdfBtn').disabled = !hasImages;
+            document.getElementById('previewJpg2pdfBtn').disabled = !hasImages;
         }
 
         function moveJpg2pdfImage(index, direction) {
@@ -3287,6 +3446,182 @@
             }
         }
 
+        // Fungsi reusable untuk membuat PDF
+        async function generateJpg2PdfDocument(updateProgressCallback) {
+            const { jsPDF } = window.jspdf;
+            const orientation = document.getElementById('jpg2pdfOrientation').value;
+            const pageSize = document.getElementById('jpg2pdfPageSize').value;
+            const margin = parseInt(document.getElementById('jpg2pdfMargin').value);
+
+            let pdf = null;
+            let processedCount = 0;
+            const total = jpg2pdfState.images.length;
+
+            for (const img of jpg2pdfState.images) {
+                processedCount++;
+                if (updateProgressCallback) updateProgressCallback(processedCount, total);
+
+                const imgEl = new Image();
+                imgEl.src = img.dataUrl;
+                await new Promise(resolve => { imgEl.onload = resolve; imgEl.onerror = resolve; });
+
+                const imgW = imgEl.naturalWidth || 595;
+                const imgH = imgEl.naturalHeight || 842;
+
+                let format = 'JPEG';
+                if (img.dataUrl.startsWith('data:image/png')) format = 'PNG';
+                else if (img.dataUrl.startsWith('data:image/webp')) format = 'WEBP';
+
+                let pageW, pageH, pageOrientation;
+
+                if (pageSize === 'fit') {
+                    pageW = imgW + (margin * 2);
+                    pageH = imgH + (margin * 2);
+                    pageOrientation = pageW > pageH ? 'l' : 'p';
+                } else if (pageSize === 'a4') {
+                    pageW = orientation === 'landscape' ? 841.89 : 595.28;
+                    pageH = orientation === 'landscape' ? 595.28 : 841.89;
+                    if (orientation === 'auto') {
+                        pageOrientation = imgW > imgH ? 'l' : 'p';
+                        if (pageOrientation === 'l') { pageW = 841.89; pageH = 595.28; }
+                        else { pageW = 595.28; pageH = 841.89; }
+                    } else {
+                        pageOrientation = orientation === 'landscape' ? 'l' : 'p';
+                    }
+                } else {
+                    pageW = orientation === 'landscape' ? 792 : 612;
+                    pageH = orientation === 'landscape' ? 612 : 792;
+                    if (orientation === 'auto') {
+                        pageOrientation = imgW > imgH ? 'l' : 'p';
+                        if (pageOrientation === 'l') { pageW = 792; pageH = 612; }
+                        else { pageW = 612; pageH = 792; }
+                    } else {
+                        pageOrientation = orientation === 'landscape' ? 'l' : 'p';
+                    }
+                }
+
+                if (pdf === null) {
+                    pdf = new jsPDF({
+                        orientation: pageOrientation,
+                        unit: 'pt',
+                        format: [pageW, pageH],
+                        compress: true
+                    });
+                } else {
+                    pdf.addPage([pageW, pageH], pageOrientation);
+                }
+
+                const availW = pageW - (margin * 2);
+                const availH = pageH - (margin * 2);
+                const scale = Math.min(availW / imgW, availH / imgH, 1);
+                const drawW = imgW * scale;
+                const drawH = imgH * scale;
+                const offsetX = (pageW - drawW) / 2;
+                const offsetY = (pageH - drawH) / 2;
+
+                pdf.addImage(img.dataUrl, format, offsetX, offsetY, drawW, drawH, undefined, 'FAST');
+            }
+            return pdf;
+        }
+
+        // Event Listener: TOMBOL PREVIEW
+        document.getElementById('previewJpg2pdfBtn').addEventListener('click', async () => {
+            if (jpg2pdfState.images.length === 0) return;
+            const btn = document.getElementById('previewJpg2pdfBtn');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Menyiapkan...';
+            btn.disabled = true;
+
+            try {
+                const pdf = await generateJpg2PdfDocument(null);
+                const pdfBlob = pdf.output('blob');
+                openPreviewModal('pdf', pdfBlob);
+            } catch (error) {
+                alert("Gagal memuat preview: " + error.message);
+            } finally {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            }
+        });
+
+
+        // ===== MODAL PREVIEW LOGIC =====
+        let globalPreviewUrl = null;
+        function openPreviewModal(type, data) {
+            const modal = document.getElementById('previewModal');
+            const iframe = document.getElementById('previewIframe');
+            const htmlCont = document.getElementById('previewHtmlContainer');
+            const imgCont = document.getElementById('previewImageContainer');
+
+            iframe.style.display = 'none';
+            htmlCont.style.display = 'none';
+            imgCont.style.display = 'none';
+
+            if (type === 'pdf') {
+                iframe.style.display = 'block';
+                if (globalPreviewUrl) URL.revokeObjectURL(globalPreviewUrl);
+                globalPreviewUrl = URL.createObjectURL(data);
+                iframe.src = globalPreviewUrl;
+            } else if (type === 'html') {
+                htmlCont.style.display = 'block';
+                htmlCont.innerHTML = data;
+                htmlCont.querySelectorAll('table').forEach(tbl => {
+                    tbl.style.borderCollapse = 'collapse';
+                    tbl.style.width = '100%';
+                    tbl.style.marginBottom = '20px';
+                    tbl.style.fontFamily = 'sans-serif';
+                    tbl.querySelectorAll('td, th').forEach(cell => {
+                        cell.style.border = '1px solid #cbd5e1';
+                        cell.style.padding = '8px';
+                        cell.style.textAlign = 'left';
+                    });
+                });
+            } else if (type === 'images') {
+                imgCont.style.display = 'flex';
+                imgCont.innerHTML = ''; 
+                data.forEach((imgDataUrl, idx) => {
+                    const wrap = document.createElement('div');
+                    wrap.style.background = 'white';
+                    wrap.style.padding = '15px';
+                    wrap.style.borderRadius = '8px';
+                    wrap.style.boxShadow = '0 4px 6px -1px rgba(0,0,0,0.1)';
+                    wrap.style.maxWidth = '90%';
+                    
+                    const title = document.createElement('h4');
+                    title.textContent = `Halaman ${idx + 1}`;
+                    title.style.marginBottom = '10px';
+                    title.style.color = '#333';
+                    title.style.fontFamily = 'sans-serif';
+                    
+                    const img = document.createElement('img');
+                    img.src = imgDataUrl;
+                    img.style.maxWidth = '100%';
+                    img.style.height = 'auto';
+                    img.style.border = '1px solid #e2e8f0';
+                    
+                    wrap.appendChild(title);
+                    wrap.appendChild(img);
+                    imgCont.appendChild(wrap);
+                });
+            }
+
+            modal.style.display = 'flex';
+            setTimeout(() => modal.classList.add('show'), 10);
+        }
+
+        function closePreview() {
+            const modal = document.getElementById('previewModal');
+            modal.classList.remove('show');
+            setTimeout(() => {
+                modal.style.display = 'none';
+                document.getElementById('previewIframe').src = '';
+                document.getElementById('previewHtmlContainer').innerHTML = '';
+                document.getElementById('previewImageContainer').innerHTML = '';
+            }, 300);
+        }
+
+
+        // Event Listener: TOMBOL BUAT PDF (Final Download)
         document.getElementById('jpg2pdfBtn').addEventListener('click', async () => {
             if (jpg2pdfState.images.length === 0) return;
 
@@ -3297,97 +3632,20 @@
 
             document.getElementById('jpg2pdfInfo').style.display = 'none';
             progressContainer.style.display = 'block';
-            statusText.textContent = "Memproses gambar...";
-            progressBar.style.width = '10%';
-            percentText.textContent = '10%';
-
+            
             try {
-                const { jsPDF } = window.jspdf;
-                const orientation = document.getElementById('jpg2pdfOrientation').value;
-                const pageSize = document.getElementById('jpg2pdfPageSize').value;
-                const margin = parseInt(document.getElementById('jpg2pdfMargin').value);
-
-                let pdf = null;
-                let processedCount = 0;
-                const total = jpg2pdfState.images.length;
-
-                for (const img of jpg2pdfState.images) {
-                    processedCount++;
-                    statusText.textContent = `Menambahkan gambar ${processedCount} dari ${total}...`;
-                    const progress = Math.round((processedCount / total) * 80) + 10;
+                const pdf = await generateJpg2PdfDocument((current, total) => {
+                    statusText.textContent = `Menambahkan gambar ${current} dari ${total}...`;
+                    const progress = Math.round((current / total) * 90) + 10;
                     progressBar.style.width = progress + '%';
                     percentText.textContent = progress + '%';
-
-                    // Get image dimensions
-                    const imgEl = new Image();
-                    imgEl.src = img.dataUrl;
-                    await new Promise(resolve => { imgEl.onload = resolve; imgEl.onerror = resolve; });
-
-                    const imgW = imgEl.naturalWidth || 595;
-                    const imgH = imgEl.naturalHeight || 842;
-
-                    // Determine format
-                    let format = 'JPEG';
-                    if (img.dataUrl.startsWith('data:image/png')) format = 'PNG';
-                    else if (img.dataUrl.startsWith('data:image/webp')) format = 'WEBP';
-
-                    let pageW, pageH, pageOrientation;
-
-                    if (pageSize === 'fit') {
-                        pageW = imgW + (margin * 2);
-                        pageH = imgH + (margin * 2);
-                        pageOrientation = pageW > pageH ? 'l' : 'p';
-                    } else if (pageSize === 'a4') {
-                        pageW = orientation === 'landscape' ? 841.89 : 595.28;
-                        pageH = orientation === 'landscape' ? 595.28 : 841.89;
-                        if (orientation === 'auto') {
-                            pageOrientation = imgW > imgH ? 'l' : 'p';
-                            if (pageOrientation === 'l') { pageW = 841.89; pageH = 595.28; }
-                            else { pageW = 595.28; pageH = 841.89; }
-                        } else {
-                            pageOrientation = orientation === 'landscape' ? 'l' : 'p';
-                        }
-                    } else { // letter
-                        pageW = orientation === 'landscape' ? 792 : 612;
-                        pageH = orientation === 'landscape' ? 612 : 792;
-                        if (orientation === 'auto') {
-                            pageOrientation = imgW > imgH ? 'l' : 'p';
-                            if (pageOrientation === 'l') { pageW = 792; pageH = 612; }
-                            else { pageW = 612; pageH = 792; }
-                        } else {
-                            pageOrientation = orientation === 'landscape' ? 'l' : 'p';
-                        }
-                    }
-
-                    if (pdf === null) {
-                        pdf = new jsPDF({
-                            orientation: pageOrientation,
-                            unit: 'pt',
-                            format: [pageW, pageH],
-                            compress: true
-                        });
-                    } else {
-                        pdf.addPage([pageW, pageH], pageOrientation);
-                    }
-
-                    // Fit image within page considering margin
-                    const availW = pageW - (margin * 2);
-                    const availH = pageH - (margin * 2);
-                    const scale = Math.min(availW / imgW, availH / imgH, 1);
-                    const drawW = imgW * scale;
-                    const drawH = imgH * scale;
-                    const offsetX = (pageW - drawW) / 2;
-                    const offsetY = (pageH - drawH) / 2;
-
-                    pdf.addImage(img.dataUrl, format, offsetX, offsetY, drawW, drawH, undefined, 'FAST');
-                }
+                });
 
                 const pdfBlob = pdf.output('blob');
                 prepareDownloadJpg2pdf(pdfBlob, 'images_combined.pdf');
 
                 document.getElementById('resultStatsJpg2pdf').innerHTML = `
                     <div class="result-stat"><span style="color:var(--text-muted); font-size:0.8rem;">Total Gambar</span><br><strong>${jpg2pdfState.images.length}</strong></div>
-                    <div class="result-stat"><span style="color:var(--text-muted); font-size:0.8rem;">Total Halaman</span><br><strong>${jpg2pdfState.images.length}</strong></div>
                     <div class="result-stat"><span style="color:var(--text-muted); font-size:0.8rem;">Ukuran PDF</span><br><strong>${formatBytes(pdfBlob.size)}</strong></div>
                 `;
 
@@ -3419,7 +3677,7 @@
         }
 
         function resetJpg2pdfApp() {
-            jpg2pdfState = { images: [], processedBlobUrl: null };
+            jpg2pdfState = { images: [], processedBlobUrl: null, previewBlobUrl: null };
             dropZoneJpg2pdf.style.display = 'block';
             document.getElementById('jpg2pdfInfo').style.display = 'none';
             document.getElementById('resultContainerJpg2pdf').style.display = 'none';
@@ -4081,15 +4339,101 @@ ${paragraphs.join('\n')}
                 return;
             }
 
-            pdf2excelState.file = file;
-            dropZonePdf2excel.style.display = 'none';
-            document.getElementById('pdf2excelInfo').style.display = 'block';
-            document.getElementById('fileNamePdf2excel').textContent = file.name;
-            document.getElementById('fileSizePdf2excel').textContent = formatBytes(file.size);
+            try {
+                const arrayBuffer = await file.arrayBuffer();
+                pdf2excelState.pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+                pdf2excelState.file = file;
+                
+                dropZonePdf2excel.style.display = 'none';
+                document.getElementById('pdf2excelInfo').style.display = 'block';
+                document.getElementById('fileNamePdf2excel').textContent = file.name;
+                document.getElementById('fileSizePdf2excel').textContent = formatBytes(file.size);
+                document.getElementById('pdf2excelBtn').disabled = false;
+                document.getElementById('previewPdf2excelBtn').disabled = false;
+            } catch(e) {
+                alert("Gagal membaca PDF");
+            }
         }
 
+        async function generateExcelWorkbook(updateStatusCallback) {
+            const totalPages = pdf2excelState.pdf.numPages;
+            const mode = document.getElementById('pdf2excelMode').value;
+            const wb = XLSX.utils.book_new();
+
+            if (mode === 'single') {
+                let allRows = [];
+                for (let pageNum = 1; pageNum <= totalPages; pageNum++) {
+                    if(updateStatusCallback) updateStatusCallback(pageNum, totalPages);
+                    const page = await pdf2excelState.pdf.getPage(pageNum);
+                    const textContent = await page.getTextContent();
+                    let lines = {};
+                    textContent.items.forEach(item => {
+                        const y = Math.round(item.transform[5]);
+                        if (!lines[y]) lines[y] = [];
+                        lines[y].push({ x: item.transform[4], text: item.str });
+                    });
+                    allRows.push([`=== HALAMAN ${pageNum} ===`]);
+                    const sortedY = Object.keys(lines).sort((a, b) => parseFloat(b) - parseFloat(a));
+                    sortedY.forEach(y => {
+                        const lineItems = lines[y].sort((a, b) => a.x - b.x);
+                        allRows.push([lineItems.map(i => i.text).join(' ')]);
+                    });
+                    allRows.push(['']);
+                }
+                const ws = XLSX.utils.aoa_to_sheet(allRows);
+                XLSX.utils.book_append_sheet(wb, ws, 'Semua Teks');
+            } else {
+                for (let pageNum = 1; pageNum <= totalPages; pageNum++) {
+                    if(updateStatusCallback) updateStatusCallback(pageNum, totalPages);
+                    const page = await pdf2excelState.pdf.getPage(pageNum);
+                    const textContent = await page.getTextContent();
+                    let lines = {};
+                    textContent.items.forEach(item => {
+                        const y = Math.round(item.transform[5]);
+                        if (!lines[y]) lines[y] = [];
+                        lines[y].push({ x: item.transform[4], text: item.str });
+                    });
+                    let rows = [];
+                    const sortedY = Object.keys(lines).sort((a, b) => parseFloat(b) - parseFloat(a));
+                    sortedY.forEach(y => {
+                        const lineItems = lines[y].sort((a, b) => a.x - b.x);
+                        const cells = mode === 'split' ? detectColumns(lineItems) : [lineItems.map(i => i.text).join(' ')];
+                        rows.push(cells);
+                    });
+                    const ws = XLSX.utils.aoa_to_sheet(rows);
+                    const sheetName = `Halaman ${pageNum}`.substring(0, 31);
+                    XLSX.utils.book_append_sheet(wb, ws, sheetName);
+                }
+            }
+            return wb;
+        }
+
+        document.getElementById('previewPdf2excelBtn').addEventListener('click', async () => {
+            if (!pdf2excelState.file || !pdf2excelState.pdf) return;
+            const btn = document.getElementById('previewPdf2excelBtn');
+            const orig = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Menyiapkan...';
+            btn.disabled = true;
+            try {
+                const wb = await generateExcelWorkbook();
+                let combinedHtml = `<h2 style="margin-bottom:15px; color:#1f2937;">Preview Data Excel</h2>`;
+                wb.SheetNames.forEach(sheetName => {
+                    const ws = wb.Sheets[sheetName];
+                    const html = XLSX.utils.sheet_to_html(ws);
+                    combinedHtml += `<h4 style="margin-top:20px; color:#4f46e5; border-bottom: 2px solid #e5e7eb; padding-bottom: 5px;">Sheet: ${sheetName}</h4>`;
+                    combinedHtml += html;
+                });
+                openPreviewModal('html', combinedHtml);
+            } catch (err) {
+                alert(err.message);
+            } finally {
+                btn.innerHTML = orig;
+                btn.disabled = false;
+            }
+        });
+
         document.getElementById('pdf2excelBtn').addEventListener('click', async () => {
-            if (!pdf2excelState.file) return;
+            if (!pdf2excelState.file || !pdf2excelState.pdf) return;
 
             const progressContainer = document.getElementById('progressContainerPdf2excel');
             const progressBar = document.getElementById('progressBarPdf2excel');
@@ -4103,116 +4447,12 @@ ${paragraphs.join('\n')}
             percentText.textContent = '10%';
 
             try {
-                const arrayBuffer = await pdf2excelState.file.arrayBuffer();
-                const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-                const totalPages = pdf.numPages;
-                const mode = document.getElementById('pdf2excelMode').value;
-
-                const wb = XLSX.utils.book_new();
-
-                if (mode === 'single') {
-                    // Semua teks dalam satu sheet
-                    let allRows = [];
-                    for (let pageNum = 1; pageNum <= totalPages; pageNum++) {
-                        statusText.textContent = `Ekstrak halaman ${pageNum} dari ${totalPages}...`;
-                        const progress = Math.round((pageNum / totalPages) * 80) + 10;
-                        progressBar.style.width = progress + '%';
-                        percentText.textContent = progress + '%';
-
-                        const page = await pdf.getPage(pageNum);
-                        const textContent = await page.getTextContent();
-
-                        // Group by line (y-coordinate)
-                        let lines = {};
-                        textContent.items.forEach(item => {
-                            const y = Math.round(item.transform[5]);
-                            if (!lines[y]) lines[y] = [];
-                            lines[y].push({
-                                x: item.transform[4],
-                                text: item.str
-                            });
-                        });
-
-                        allRows.push([`=== HALAMAN ${pageNum} ===`]);
-                        const sortedY = Object.keys(lines).sort((a, b) => parseFloat(b) - parseFloat(a));
-                        sortedY.forEach(y => {
-                            const lineItems = lines[y].sort((a, b) => a.x - b.x);
-                            allRows.push([lineItems.map(i => i.text).join(' ')]);
-                        });
-                        allRows.push(['']);
-                    }
-                    const ws = XLSX.utils.aoa_to_sheet(allRows);
-                    XLSX.utils.book_append_sheet(wb, ws, 'Semua Teks');
-
-                } else if (mode === 'perpage') {
-                    // Satu sheet per halaman
-                    for (let pageNum = 1; pageNum <= totalPages; pageNum++) {
-                        statusText.textContent = `Ekstrak halaman ${pageNum} dari ${totalPages}...`;
-                        const progress = Math.round((pageNum / totalPages) * 80) + 10;
-                        progressBar.style.width = progress + '%';
-                        percentText.textContent = progress + '%';
-
-                        const page = await pdf.getPage(pageNum);
-                        const textContent = await page.getTextContent();
-
-                        let lines = {};
-                        textContent.items.forEach(item => {
-                            const y = Math.round(item.transform[5]);
-                            if (!lines[y]) lines[y] = [];
-                            lines[y].push({
-                                x: item.transform[4],
-                                text: item.str
-                            });
-                        });
-
-                        let rows = [];
-                        const sortedY = Object.keys(lines).sort((a, b) => parseFloat(b) - parseFloat(a));
-                        sortedY.forEach(y => {
-                            const lineItems = lines[y].sort((a, b) => a.x - b.x);
-                            // Coba deteksi kolom berdasarkan jarak x
-                            const cells = detectColumns(lineItems);
-                            rows.push(cells);
-                        });
-
-                        const ws = XLSX.utils.aoa_to_sheet(rows);
-                        const sheetName = `Halaman ${pageNum}`.substring(0, 31);
-                        XLSX.utils.book_append_sheet(wb, ws, sheetName);
-                    }
-
-                } else if (mode === 'split') {
-                    // Coba deteksi tabel
-                    for (let pageNum = 1; pageNum <= totalPages; pageNum++) {
-                        statusText.textContent = `Ekstrak & deteksi tabel halaman ${pageNum}...`;
-                        const progress = Math.round((pageNum / totalPages) * 80) + 10;
-                        progressBar.style.width = progress + '%';
-                        percentText.textContent = progress + '%';
-
-                        const page = await pdf.getPage(pageNum);
-                        const textContent = await page.getTextContent();
-
-                        let lines = {};
-                        textContent.items.forEach(item => {
-                            const y = Math.round(item.transform[5]);
-                            if (!lines[y]) lines[y] = [];
-                            lines[y].push({
-                                x: item.transform[4],
-                                text: item.str
-                            });
-                        });
-
-                        let rows = [];
-                        const sortedY = Object.keys(lines).sort((a, b) => parseFloat(b) - parseFloat(a));
-                        sortedY.forEach(y => {
-                            const lineItems = lines[y].sort((a, b) => a.x - b.x);
-                            const cells = detectColumns(lineItems);
-                            rows.push(cells);
-                        });
-
-                        const ws = XLSX.utils.aoa_to_sheet(rows);
-                        const sheetName = `Halaman ${pageNum}`.substring(0, 31);
-                        XLSX.utils.book_append_sheet(wb, ws, sheetName);
-                    }
-                }
+                const wb = await generateExcelWorkbook((current, total) => {
+                    statusText.textContent = `Ekstrak halaman ${current} dari ${total}...`;
+                    const progress = Math.round((current / total) * 80) + 10;
+                    progressBar.style.width = progress + '%';
+                    percentText.textContent = progress + '%';
+                });
 
                 statusText.textContent = "Menyimpan file Excel...";
                 progressBar.style.width = '95%';
@@ -4227,7 +4467,7 @@ ${paragraphs.join('\n')}
                 percentText.textContent = '100%';
 
                 document.getElementById('resultStatsPdf2excel').innerHTML = `
-                    <div class="result-stat"><span style="color:var(--text-muted); font-size:0.8rem;">Halaman Diproses</span><br><strong>${totalPages}</strong></div>
+                    <div class="result-stat"><span style="color:var(--text-muted); font-size:0.8rem;">Halaman Diproses</span><br><strong>${pdf2excelState.pdf.numPages}</strong></div>
                     <div class="result-stat"><span style="color:var(--text-muted); font-size:0.8rem;">Jumlah Sheet</span><br><strong style="color:var(--tool-primary);">${wb.SheetNames.length}</strong></div>
                     <div class="result-stat"><span style="color:var(--text-muted); font-size:0.8rem;">Format</span><br><strong>XLSX</strong></div>
                 `;
@@ -4293,7 +4533,7 @@ ${paragraphs.join('\n')}
             document.getElementById('resultContainerPdf2excel').style.display = 'none';
             document.getElementById('progressContainerPdf2excel').style.display = 'none';
             document.getElementById('progressBarPdf2excel').style.width = '0%';
-            fileInputPdf2excel.value = '';
+            fileInputPdf2excel.value = ''; document.getElementById('pdf2excelBtn').disabled = true; document.getElementById('previewPdf2excelBtn').disabled = true; pdf2excelState.pdf = null;
         }
 
         // ===== EDIT PDF LOGIC =====
